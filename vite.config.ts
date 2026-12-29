@@ -14,10 +14,10 @@ export default defineConfig({
     minify: 'esbuild',
     cssCodeSplit: true,
     rollupOptions: {
+      input: ['index.html', 'projects/index.html', 'skills/index.html', 'education/index.html', 'experience/index.html', 'about/index.html', 'contact/index.html'],
       output: {
         manualChunks: {
           'vendor-react':  ['react', 'react-dom'],
-          'vendor-motion': ['motion/react'],
           'vendor-icons':  ['lucide-react'],
         },
       },
