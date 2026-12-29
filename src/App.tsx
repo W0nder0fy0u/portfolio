@@ -1,6 +1,6 @@
 import { Contact } from './Contact';
 import { Structure } from './Gallery';
-import { routes, address, locationInfo } from './navigation';
+import { routes, address, locationInfo, jumpTo } from './navigation';
 import { CaseStudies, Shell } from './Explorer';
 import { useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Github, Linkedin, Download, Cloud, Terminal, Database, Code2, Brain, Workflow, Sun, Moon, ShieldCheck, Menu, X, ChevronDown, GraduationCap } from 'lucide-react';
@@ -9,13 +9,11 @@ import { links, projects, skills, type Category, type Project } from './data';
 const archive = projects.slice(6);
 const filters: ('All projects' | Category)[] = ['All projects', ...new Set(archive.map(p => p.category))];
 const icons = [Cloud, Terminal, Database, Code2, Brain, Workflow];
-const nav = routes.map(label=>[label,label.toLowerCase()]);
+const nav = routes.map(label=>[label==='Projects'?'Projects / Experience':label,label.toLowerCase()]);
+const sections:Record<string,string[]>={projects:['Projects','Experience'],about:['About','Education','Skills']};
 const examples = ['AWS Linux Deployment','Linux Diagnostic Tool','LoanSpark','PoolForge','Senti-Vox','Arch Linux Automation'];
 const captions:Record<string,string>={
-  projects:'Select a project to follow the data flow, inspect its structure and see the decisions behind it.',
-  skills:'Explore the tools I use and the projects where I put them to work.',
-  education:'Computer applications, from undergraduate study to my current MCA and cloud certification.',
-  experience:'Independent client delivery and collaborative engineering.',
+  projects:'Explore my engineering projects, independent client work and experience leading the Senti-Vox AI team.',
   about:'I’m Subham, an MCA student based in Dehradun. Linux is where most of my experiments start.',
   contact:'Open to internships and entry-level roles in cloud, DevOps and backend engineering.'
 };
@@ -52,16 +50,22 @@ function resetPortrait(event: React.PointerEvent<HTMLDivElement>) {
 export default function App() {
   const [route,change]=useState(locationInfo);
   useEffect(()=>{
-    function updateRoute(){change(locationInfo());window.scrollTo({top:0,behavior:'instant'});}
+    function updateRoute(){change(locationInfo());}
     window.addEventListener('hashchange',updateRoute);
     return ()=>window.removeEventListener('hashchange',updateRoute);
   },[]);
+  useEffect(()=>{
+    if(route.legacy) history.replaceState(null,'',address(route.section));
+    if(route.section && document.getElementById(route.section)) {
+      document.getElementById(route.section)?.scrollIntoView({behavior:'instant'});
+    } else window.scrollTo({top:0,behavior:'instant'});
+  },[route]);
   return <Page key={route.page+route.project} {...route}/>;
 }
 
 function Page({page,project}:{page:string;project:string}) {
   const title = routes.find(label=>label.toLowerCase()===page) || 'Home';
-  useEffect(()=>{document.title = (page==='home'?'Cloud, DevOps & Backend':title)+' | Subham Tiwari';},[page,title]);
+  useEffect(()=>{document.title = (page==='home'?'Cloud, DevOps & Backend':page==='projects'?'Projects / Experience':title)+' | Subham Tiwari';},[page,title]);
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const progress = document.querySelector<HTMLElement>('.reading-progress');
@@ -135,7 +139,9 @@ function Page({page,project}:{page:string;project:string}) {
       </div>
     </header>
     <main id="main">
-      {page!=='home' && <div className="container mast"><div><p className="eyebrow">Subham Tiwari / 0{routes.indexOf(title)}</p><h1>{title}</h1></div><p>{captions[page]}</p></div>}
+      {page!=='home' && <div className="container mast"><div><p className="eyebrow">Subham Tiwari / 0{routes.indexOf(title)}</p><h1>{title}{page==='projects' && <span> / Experience</span>}</h1>
+        {sections[page] && <nav className="jump-links" aria-label="On this page">{sections[page].map(label=><a key={label} href={jumpTo(page,label.toLowerCase())}>{label} ↓</a>)}</nav>}
+        </div><p>{captions[page]}</p></div>}
       {page==='home' && <>
       <section id="home" className="container hero">
         <div className="hero-copy">
@@ -171,6 +177,7 @@ function Page({page,project}:{page:string;project:string}) {
       </>}
       {page==='projects' && <>
       <section id="projects" className="container section">
+        <h2 className="chapter-title">Engineering projects</h2>
         <CaseStudies initial={project}/>
         <details className="archive" open>
           <summary>Project archive ({archive.length}) <ChevronDown size={20}/></summary>
@@ -179,15 +186,6 @@ function Page({page,project}:{page:string;project:string}) {
         </details>
         
       </section>
-      </>}
-      {page==='skills' && <>
-      <section id="skills" className="section skills-section">
-        <div className="container"><div className="section-heading"><div><p className="eyebrow">Tools and methods</p><h2>Technical skills</h2></div><p>I use prompt engineering and AI-assisted coding to write, review and debug software. For local AI workflows, I refine prompts and check the results against the task.</p></div>
-          <div className="skill-grid">{skills.map((skill, index) => {const Icon = icons[index]; return <article className="skill" key={skill.title}><Icon size={23}/><h3>{skill.title}</h3><ul>{skill.items.map(item => <li key={item}>{item}</li>)}</ul><a href={address('projects',examples[index])}>{examples[index]} <ArrowUpRight size={15}/></a></article>})}</div>
-        </div>
-      </section>
-      </>}
-      {page==='experience' && <>
       <section id="experience" className="container section">
         <div className="section-heading"><div><p className="eyebrow">Beyond code</p><h2>Experience &amp; leadership</h2></div><p>I worked directly with clients and independently built and delivered their projects.</p></div>
         <div className="timeline">
@@ -196,28 +194,31 @@ function Page({page,project}:{page:string;project:string}) {
         </div>
       </section>
       </>}
-      {page==='education' && <>
+      {page==='about' && <>
+      <section id="about" className="container section about">
+        <div className="about-copy"><p className="eyebrow">About me</p><h2>Background</h2><p>I started by customising my Arch Linux desktop. Changing one wallpaper meant updating several applications, so I wrote scripts to apply the same palette everywhere. That’s the kind of problem I like to solve.</p><p>I use prompt engineering and AI-assisted coding to explore ideas, then check the results. I write structured prompts for local language models and bilingual video workflows. When Mistral produced inconsistent scene timings, I replaced that step with a Python calculation.</p><a className="button secondary" href={address('experience')}>Explore my experience <ArrowUpRight size={16}/></a></div>
+        <div className="about-photo"><img src="/portrait.png" alt="Subham Tiwari"/><a href={address('education')}>Education and certification <ArrowUpRight size={18}/></a></div>
+      </section>
       <section id="education" className="container section about">
-        <div className="about-copy"><p className="eyebrow">Academic background</p><h2>Computer applications</h2><p>My MCA work connects operating systems, databases and networks. PoolForge brings these topics together by distributing a model across laptops and tracking the cost of communication between them.</p><a className="button primary" href={address('projects','PoolForge')}>Explore PoolForge <ArrowUpRight size={17}/></a></div>
+        <div className="about-copy"><p className="eyebrow">Academic background</p><h2>Education</h2><p>My MCA work connects operating systems, databases and networks. PoolForge brings these topics together by distributing a model across laptops and tracking the cost of communication between them.</p><a className="button primary" href={address('projects','PoolForge')}>Explore PoolForge <ArrowUpRight size={17}/></a></div>
         <div className="qualifications">
-          <h3><GraduationCap size={22}/> Education</h3>
+          <h3><GraduationCap size={22}/> Qualifications</h3>
           <div className="qualification"><strong>Master of Computer Applications</strong><span>Graphic Era Deemed to be University, Dehradun</span><small>2025–2027 (expected)</small></div>
           <div className="qualification"><strong>Bachelor of Computer Applications</strong><span>Graphic Era Hill University, Dehradun</span><small>2023 · CGPA 7.4</small></div>
           <h3><ShieldCheck size={22}/> Certification</h3>
           <a className="credential" href={links.credly} target="_blank" rel="noreferrer"><div><strong>AWS Certified Cloud Practitioner</strong><span>Amazon Web Services · Verify on Credly</span></div><ArrowUpRight size={20}/></a>
         </div>
       </section>
-      </>}
-      {page==='about' && <>
-      <section id="about" className="container section about">
-        <div className="about-copy"><p className="eyebrow">About me</p><h2>Background</h2><p>I started by customising my Arch Linux desktop. Changing one wallpaper meant updating several applications, so I wrote scripts to apply the same palette everywhere. That’s the kind of problem I like to solve.</p><p>I use prompt engineering and AI-assisted coding to explore ideas, then check the results. I write structured prompts for local language models and bilingual video workflows. When Mistral produced inconsistent scene timings, I replaced that step with a Python calculation.</p><a className="button secondary" href={address('experience')}>Explore my experience <ArrowUpRight size={16}/></a></div>
-        <div className="about-photo"><img src="/portrait.png" alt="Subham Tiwari"/><a href={address('education')}>Education and certification <ArrowUpRight size={18}/></a></div>
+      <section id="skills" className="section skills-section">
+        <div className="container"><div className="section-heading"><div><p className="eyebrow">Tools and methods</p><h2>Technical skills</h2></div><p>I use prompt engineering and AI-assisted coding to write, review and debug software. For local AI workflows, I refine prompts and check the results against the task.</p></div>
+          <div className="skill-grid">{skills.map((skill, index) => {const Icon = icons[index]; return <article className="skill" key={skill.title}><Icon size={23}/><h3>{skill.title}</h3><ul>{skill.items.map(item => <li key={item}>{item}</li>)}</ul><a href={address('projects',examples[index])}>{examples[index]} <ArrowUpRight size={15}/></a></article>})}</div>
+        </div>
       </section>
       </>}
       {page==='contact' && <>
 <Contact/>
       </>}
-      {page!=='home' && <div className="container onward"><a href={address(page==='contact'?'about':'home')}>← {page==='contact'?'About':'Home'}</a><a href={address(routes[(routes.indexOf(title)+1)%routes.length].toLowerCase())}>{page==='contact'?'Back to home':routes[routes.indexOf(title)+1]} →</a></div>}
+      {page!=='home' && <div className="container onward"><a href={address(routes[routes.indexOf(title)-1].toLowerCase())}>← {nav[routes.indexOf(title)-1][0]}</a><a href={address(routes[(routes.indexOf(title)+1)%routes.length].toLowerCase())}>{page==='contact'?'Back to home':routes[routes.indexOf(title)+1]} →</a></div>}
     </main>
     <footer className="container footer"><span>© {new Date().getFullYear()} Subham Tiwari</span><div><a href={links.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={14}/></a><a href={links.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={14}/></a><a href="#top" onClick={e=>{e.preventDefault();window.scrollTo(0,0);document.querySelector<HTMLElement>(".brand")?.focus()}}>Back to top ↑</a></div></footer>
   </>;
